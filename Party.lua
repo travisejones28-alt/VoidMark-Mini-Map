@@ -46,6 +46,18 @@ function P.Span(zoom, indoors)
     return t[zoom]
 end
 
+-- Yards across the map as the game itself draws it. The zoom table assumes
+-- Blizzard's stock minimap scale, which Forever doesn't match (party pins
+-- landed ~1.6x too close to you next to the game's own party dot), so ask the
+-- client for its real view radius first.
+function P.ViewSpan()
+    local r
+    if C_Minimap and C_Minimap.GetViewRadius then r = tonumber((Call(C_Minimap.GetViewRadius))) end
+    if not (r and r > 0) and Minimap and Minimap.GetViewRadius then r = tonumber((Call(Minimap.GetViewRadius, Minimap))) end
+    if r and r == r and r > 0 then return r * 2 end
+    return P.Span(Minimap and Call(Minimap.GetZoom, Minimap), Call(IsIndoors))
+end
+
 -- Where a marker goes. dx/dy in yards (east/north of you), half = half the map
 -- width in pixels, inset = keep this far from the edge.
 -- Returns x, y (pixels from center), onMap, angle (radians, 0 = east).
@@ -270,7 +282,7 @@ function P.Update()
     local used = 0
     if db and db.party and Call(IsInGroup) and Minimap then
         local width = viewport:GetWidth()
-        local span = P.Span(Call(Minimap.GetZoom, Minimap), Call(IsIndoors))
+        local span = P.ViewSpan()
         if width and width > 0 and span then
             local size = SIZES[db.partySize]
             for _, unit in ipairs(Units()) do

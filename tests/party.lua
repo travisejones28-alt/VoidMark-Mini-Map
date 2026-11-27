@@ -106,4 +106,13 @@ assert(me and me.shown,'own arrow shown solo'); near(me.Arrow.rotation,1.25); eq
 function GetPlayerFacing() return SECRET end
 P.UpdateMe(); eq(me.Arrow.shown,false); eq(me.Ring.shown,true,'ring when facing hidden')
 VoidMarkMiniMapDB.selfArrow=false; P.Update(); eq(me.shown,false,'own arrow off')
+-- The game's own view radius wins over the stock zoom table.
+VoidMarkMiniMapDB.selfArrow=true; IsInGroup=function() return true end
+near(P.ViewSpan(),466.667,'table fallback')
+C_Minimap={GetViewRadius=function() return 150 end}
+near(P.ViewSpan(),300,'real radius')
+P.Update(); -- 60 yd east, 300 yd over 300 px -> 60 px
+assert(pins[1].point[4]>59.9 and pins[1].point[4]<60.1,'K x with real radius '..pins[1].point[4])
+C_Minimap={GetViewRadius=function() return SECRET end}; near(P.ViewSpan(),466.667,'secret radius ignored')
+C_Minimap=nil
 print('PASS: party markers - placement, edge arrows, next-zone projection, zoom, secrets, world fallback, settings')
